@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Ассемблер УВМ (Вариант №6).
-Этап 1: разбор текста ассемблера в промежуточное представление (IR).
+Этап 2: трансляция IR в машинный код (байты) и запись в двоичный файл.
 """
 
 import argparse
@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from uvm.parser import parse_program, format_ir, AsmSyntaxError
+from uvm.encoder import encode_program, format_bytes
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -18,7 +19,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--test",
         action="store_true",
-        help="Режим тестирования: вывести IR на экран",
+        help="Режим тестирования: вывести IR и байты на экран",
     )
     return p
 
@@ -37,14 +38,19 @@ def main() -> int:
         print(f"Ошибка синтаксиса: {e}", file=sys.stderr)
         return 2
 
+    binary = encode_program(program)
+    Path(args.output).write_bytes(binary)
+
     if args.test:
         print("=== Промежуточное представление (IR) ===")
         print(format_ir(program))
         print(f"=== Всего команд: {len(program)} ===")
+        print("=== Машинный код (байты) ===")
+        print(format_bytes(binary))
+        print(f"=== Всего байт: {len(binary)} ===")
 
-    # На Этапе 1 бинарный файл ещё не формируем — создаём пустой файл,
-    # чтобы CLI соответствовал требованиям.
-    Path(args.output).write_bytes(b"")
+    print(f"Ассемблировано команд: {len(program)}")
+    print(f"Записано байт в {args.output}: {len(binary)}")
     return 0
 
 

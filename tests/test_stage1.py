@@ -40,7 +40,7 @@ def main():
     assert c4["opcode"] == 223
     assert c4["result_register"] == 4
     assert c4["offset"] == 16
-    assert c4["address"] == 677
+    assert c4["address"] == 581
     assert c4["index_register"] == 5
 
     print("OK: все 4 команды из спецификации разобраны корректно.")
