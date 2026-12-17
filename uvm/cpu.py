@@ -1,6 +1,6 @@
 """
-Интерпретатор УВМ (Вариант №6). Этап 3.
-Реализует регистры, память данных и выполнение базовых команд.
+Интерпретатор УВМ (Вариант №6). Этап 4.
+Реализует регистры, память данных, базовые команды и АЛУ (сдвиг влево).
 """
 
 from uvm.memory import Memory
@@ -16,6 +16,7 @@ class CPU:
         self.registers = [0] * 8
         self.memory = Memory(memory_size)
         self.pc = 0
+        self.mask = 0xFFFFFFFF  # 32-битная маска для регистров
 
     def get_reg(self, index: int) -> int:
         if not (0 <= index < len(self.registers)):
@@ -25,7 +26,7 @@ class CPU:
     def set_reg(self, index: int, value: int) -> None:
         if not (0 <= index < len(self.registers)):
             raise UVMError(f"Регистр вне диапазона: r{index}")
-        self.registers[index] = value
+        self.registers[index] = value & self.mask
 
     def execute(self, program: list[dict]) -> None:
         """Выполнить всю программу (список IR-команд)."""
@@ -39,21 +40,26 @@ class CPU:
         opcode = cmd["opcode"]
 
         if opcode == OP_LOAD_CONST:
-            # Загрузить константу в регистр
             self.set_reg(cmd["register"], cmd["const"])
 
         elif opcode == OP_READ_MEM:
-            # Прочитать значение из памяти в регистр
             value = self.memory.read(cmd["address"])
             self.set_reg(cmd["register"], value)
 
         elif opcode == OP_WRITE_MEM:
-            # Записать значение регистра в память
             value = self.get_reg(cmd["register"])
             self.memory.write(cmd["address"], value)
 
         elif opcode == OP_SHIFT_LEFT:
-            raise UVMError("Команда SHIFT_LEFT будет реализована на Этапе 4")
+            # Первый операнд: значение в памяти по адресу (регистр E + смещение C)
+            addr1 = self.get_reg(cmd["index_register"]) + cmd["offset"]
+            val1 = self.memory.read(addr1)
+            # Второй операнд: значение в памяти по адресу D
+            val2 = self.memory.read(cmd["address"])
+            # Побитовый сдвиг влево
+            result = (val1 << val2) & self.mask
+            # Результат в регистр B
+            self.set_reg(cmd["result_register"], result)
 
         else:
             raise UVMError(f"Неизвестная команда: opcode={opcode}")
